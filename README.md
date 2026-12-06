@@ -1,144 +1,234 @@
 # AIFlow
 
-AI-powered platform that helps users discover AI tools and turn natural-language
-goals into executable AI workflows.
+**AIFlow is a web platform for discovering AI tools and turning plain-language goals into working AI workflows.**
 
-> "Tell AIFlow what you want to accomplish, and it figures out the best way to do it."
+> Tell AIFlow what you want to accomplish, and it figures out the best way to do it.
+
+**Live demo:** https://aiflow-zufl.vercel.app
+
+---
+
+## What is AIFlow?
+
+There are thousands of AI tools, and most real jobs need several of them chained together: transcribe a lecture, summarize it, pull out the key concepts, then make a quiz. Directories help you *find* tools, but then leave you to do the actual work across a dozen different websites.
+
+AIFlow connects the two halves. You describe what you want in your own words. AIFlow works out which tools fit, suggests or builds a workflow, and lets you run it right there, step by step, in one place.
+
+It brings together five things:
+
+1. **A tool directory.** A searchable, categorised library of AI tools with ratings, pricing, pros and cons.
+2. **An AI router.** Describe a goal ("I have lecture notes and want a quiz to study from") and get a plan: matching tools, a ready-made workflow if one fits, and useful toolkit steps.
+3. **Ready-made workflows.** Five end-to-end workflows that chain several AI steps and show the result of each step.
+4. **A visual workflow builder.** Create your own workflows from blocks, run them, save them to your account, and duplicate them.
+5. **Utilities.** Twenty-one everyday tools (PDF, image, audio, text and colour tools, and OCR) that run entirely in your browser.
+
+---
+
+## Features
+
+### Tool directory
+- Browse every tool, or filter by category (Audio, Text, Image, Documents, Coding).
+- Live text search across names and descriptions, with sorting by rating or name.
+- A detail page for each tool with its description, pricing, tags, pros, cons and rating.
+- Save any tool to your personal library.
+
+### AI router (Explore page)
+Type a goal in plain language. AIFlow returns:
+- the directory tools that fit the job,
+- a suggested workflow when one of the built-in workflows matches,
+- the toolkit steps that would help.
+
+### AI toolkit
+Three single-purpose tools: **Grammar Improver**, **Text Summarizer** and **Code Explainer**.
+
+### Ready-made workflows
+Each workflow chains several AI steps and shows every step's output:
+
+| Workflow | Input | Steps produced |
+|---|---|---|
+| Lecture to Quiz | Lecture or study notes | Summary, key concepts, flashcards, quiz |
+| Papers to Presentation | Paper text | Summary, key findings, presentation outline |
+| Meeting to Action Items | Meeting transcript | Summary, decisions, action items |
+| Video to Social Posts | Video transcript | Highlights, captions, titles, social posts |
+| Resume to Interview Prep | Resume and job description | Match analysis, missing skills, resume improvements, cover letter, interview questions |
+
+### Visual workflow builder
+Build a workflow as an ordered chain of blocks:
+
+- **Input**: where your pasted text enters.
+- **AI**: summarize, key concepts, flashcards, quiz, fix grammar, action items, decisions, highlights, captions, titles, social posts, presentation outline, explain code.
+- **Processing**: clean up spacing, keep the first N sentences, remove duplicate lines.
+- **Condition**: continue only if the text has at least N words.
+- **Output**: show every step, or only the last one.
+
+You can reorder, duplicate and remove blocks, run the chain on your own text, and (when logged in) save, reopen, duplicate and delete workflows. You can also describe a goal ("turn my meeting notes into action items") and AIFlow sets up the blocks for you.
+
+### Utilities
+Everything below runs locally in the browser. Files are never uploaded.
+
+| Group | Tools |
+|---|---|
+| Text and developer | Age Calculator, Case Converter, Base64 Encoder/Decoder, JSON Formatter, Diff Checker |
+| Colour | Colour Picker, Colour Inverter |
+| Images | Resizer, Cropper, Converter (PNG/JPG/WebP), Compress, Metadata Viewer, Metadata Remover, Image to Text (OCR) |
+| PDF and files | Merge PDF, Extract PDF Pages, Images to PDF, Files to ZIP |
+| Audio | Audio Converter, Audio Trimmer, Extract Audio from Video |
+
+### Accounts
+Sign up and log in to save tools and workflows to your own library and to keep your built workflows. Passwords are hashed with bcrypt and sessions use signed JWT tokens.
+
+---
+
+## How the AI works (demo mode and real AI)
+
+Every AI feature has two modes:
+
+- **Demo mode (default, no API key needed).** A rule-based engine builds results from your own text using sentence splitting, keyword frequency and pattern matching. For example, it turns your sentences into fill-in-the-blank quiz questions and finds "Name will do X by Friday" patterns for action items. It is **not** real AI, and every result is clearly labelled as demo output.
+- **Real AI.** Set `ANTHROPIC_API_KEY` on the backend and every AI feature switches to real model calls automatically. No code change is needed.
+
+This keeps the whole project usable and free to run, while making it a one-setting change to get genuine AI output.
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js 14 (App Router), React 18, TypeScript, custom CSS design system |
+| Backend | FastAPI, Pydantic, SQLAlchemy 2, Uvicorn |
+| Database | SQLite for local development, PostgreSQL (Neon) in production |
+| Auth | bcrypt password hashing, JWT (python-jose) |
+| Browser utilities | Canvas and Web Audio APIs, `pdf-lib`, `jszip`, `tesseract.js` |
+| Hosting | Vercel (frontend and backend as a Python serverless function), Neon (database) |
+
+---
+
+## Project structure
 
 ```
 aiflow/
-├── web/       # Next.js (TypeScript) frontend
-├── backend/   # FastAPI backend
+├── web/                      Next.js frontend
+│   ├── app/                  Pages: tools, explore, toolkit, workflows,
+│   │                         builder, utilities, saved, login, signup, ...
+│   ├── components/           Navbar, Footer, shared utility components
+│   └── lib/                  API clients, auth context, file helpers
+├── backend/                  FastAPI backend
+│   ├── main.py               API routes
+│   ├── models.py             Database models
+│   ├── ai_toolkit.py         AI functions (real AI + demo fallback) and the router
+│   ├── demo_engine.py        Rule-based demo engine
+│   ├── builder.py            Workflow builder engine
+│   ├── auth.py               Password hashing and tokens
+│   └── seed_data.py          Starter tools for the directory
 └── README.md
 ```
 
-## Status
-
-- ✅ **Month 1** — Frontend/backend foundation
-- ✅ **Month 2** — Full UI with design system (10 pages)
-- ✅ **Month 3** — Real database (SQLAlchemy models, full CRUD, frontend connected to live data)
-- ✅ **Month 4** — Authentication (register/login/me wired end-to-end, token persisted, Navbar reflects login state)
-- ✅ **Month 5** — Search & filtering (live text search, category filter, and sort on Tools; live search on Explore)
-- ✅ **Month 6** — Saved tools & workflows (save/unsave buttons, `/saved` library page, tied to real user accounts)
-- ✅ **Month 7** — AI Toolkit: real AI-powered utilities (Grammar Improver, Text Summarizer, Code Explainer) at `/toolkit`. Works out of the box in demo mode (clearly-labeled mock output); set `ANTHROPIC_API_KEY` to switch on real AI output
-- ✅ **Month 8** — Workflow Engine: all 5 workflows now run end-to-end for real, each chaining 3-5 AI calls. `lecture-to-quiz` takes pasted notes; `papers-to-presentation`, `meeting-to-action-items`, `video-to-social-posts`, and `resume-to-interview-prep` take pasted text too (a paper, a transcript, a resume + job description) since audio/video/PDF upload isn't built — the AI chains themselves are real
-- ✅ **Month 9** — AI Router: `/explore` now takes a plain-language goal and returns a real plan — matching directory tools, the lecture-to-quiz workflow if it fits, and relevant toolkit steps. Works in keyword-matching demo mode by default; real intent-based routing when `ANTHROPIC_API_KEY` is set
+---
 
 ## Running it locally
 
-### 1. Backend (FastAPI)
+You need Python 3.10+ and Node.js 18+.
+
+### 1. Backend
 
 ```bash
 cd backend
 python -m venv venv
-source venv/bin/activate      # Windows: venv\Scripts\activate
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
-python seed_data.py           # populates the database with starter tools
+copy .env.example .env         # macOS/Linux: cp .env.example .env
+python seed_data.py            # fills the directory with starter tools
 uvicorn main:app --reload --port 8000
 ```
 
-By default this uses a local SQLite file (`aiflow.db`) so it runs without
-installing Postgres. To use real Postgres, set `DATABASE_URL` in `.env`:
+Interactive API docs are at http://localhost:8000/docs. By default the backend uses a local SQLite file, so no database setup is needed.
 
-```
-DATABASE_URL=postgresql://username:password@localhost:5432/aiflow
-```
-
-Visit `http://localhost:8000/docs` for interactive API docs.
-
-### 2. Frontend (Next.js)
+### 2. Frontend
 
 In a second terminal:
 
 ```bash
 cd web
+copy .env.local.example .env.local     # macOS/Linux: cp .env.local.example .env.local
 npm install
-cp .env.local.example .env.local
 npm run dev
 ```
 
-Visit `http://localhost:3000` — Tools, Categories, and Tool detail pages now
-pull live data from the backend. If a page shows a connection error, make
-sure the backend is running on port 8000.
+Open http://localhost:3000.
 
-## API reference (current)
+### Environment variables
 
-| Method | Path              | Description                                  |
-|--------|-------------------|-----------------------------------------------|
-| GET    | `/health`         | Health check                                  |
-| GET    | `/tools`          | List tools — supports `?category=` and `?q=`  |
-| GET    | `/tools/{slug}`   | Get one tool                                  |
-| POST   | `/tools`          | Create a tool                                 |
-| PUT    | `/tools/{slug}`   | Update a tool                                 |
-| DELETE | `/tools/{slug}`   | Delete a tool                                 |
-| GET    | `/categories`     | Categories with live tool counts              |
-| POST   | `/auth/register`  | Create a user account, returns a token + user  |
-| POST   | `/auth/login`     | Log in, returns a token + user                 |
-| GET    | `/auth/me`        | Get the current user (requires Bearer token)  |
-| GET    | `/saved`          | List current user's saved items (requires auth, optional `?item_type=`) |
-| POST   | `/saved`          | Save a tool or workflow (requires auth)        |
-| DELETE | `/saved/{type}/{slug}` | Remove a saved item (requires auth)      |
-| POST   | `/toolkit/grammar` | Improve grammar/phrasing of `{text}`         |
-| POST   | `/toolkit/summarize` | Summarize `{text}` into notes              |
-| POST   | `/toolkit/explain-code` | Explain a code snippet in `{text}`       |
-| POST   | `/workflows/lecture-to-quiz/run` | Notes → summary, key concepts, flashcards, quiz (4 steps) |
-| POST   | `/workflows/papers-to-presentation/run` | Paper text → summary, key findings, presentation outline (3 steps) |
-| POST   | `/workflows/meeting-to-action-items/run` | Meeting transcript → summary, decisions, action items (3 steps) |
-| POST   | `/workflows/video-to-social-posts/run` | Video transcript → highlights, captions, titles, social posts (4 steps) |
-| POST   | `/workflows/resume-to-interview-prep/run` | `{resume, job_description}` → match analysis, missing skills, resume improvements, cover letter, interview questions (5 steps) |
-| POST   | `/router/plan` | Given `{goal}`, returns recommended tools, a suggested workflow (if it fits), and useful toolkit steps |
+**Backend (`backend/.env`)**
 
-## What's next (per the roadmap)
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Postgres connection string. Leave empty to use local SQLite. |
+| `SECRET_KEY` | Long random string used to sign login tokens. Set it in production. |
+| `ANTHROPIC_API_KEY` | Optional. Turns on real AI instead of demo mode. |
+| `CORS_ORIGINS` | Comma-separated list of frontend URLs allowed to call the API. Defaults to `http://localhost:3000`. |
 
-- Real audio/video/PDF upload — the workflows above currently take pasted
-  text as a stand-in for that input.
+**Frontend (`web/.env.local`)**
 
-See the full master documentation for the complete 12-month plan, the AI
-Toolkit, Workflow Engine, AI Router, and launch checklist.
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | Base URL of the backend. Defaults to `http://localhost:8000`. |
+
+Never commit `.env` or `.env.local`. Only the `.example` files are tracked.
+
+---
+
+## API reference
+
+Interactive docs: `/docs` on the running backend.
+
+| Area | Method and path | Description |
+|---|---|---|
+| Health | `GET /health` | Health check |
+| Tools | `GET /tools` | List tools (`?category=`, `?q=`) |
+| | `GET /tools/{slug}` | One tool |
+| | `POST /tools`, `PUT /tools/{slug}`, `DELETE /tools/{slug}` | Create, update, delete |
+| | `GET /categories` | Categories with live tool counts |
+| Auth | `POST /auth/register`, `POST /auth/login` | Create an account or log in (returns a token) |
+| | `GET /auth/me` | Current user (Bearer token) |
+| Saved | `GET /saved`, `POST /saved`, `DELETE /saved/{type}/{slug}` | Save tools and workflows (auth required) |
+| Toolkit | `POST /toolkit/grammar`, `/toolkit/summarize`, `/toolkit/explain-code` | Single AI tools, body `{text}` |
+| Workflows | `POST /workflows/{name}/run` | Run a ready-made workflow: `lecture-to-quiz`, `papers-to-presentation`, `meeting-to-action-items`, `video-to-social-posts`, `resume-to-interview-prep` |
+| Router | `POST /router/plan` | Body `{goal}`; returns matching tools, a suggested workflow and toolkit steps |
+| Builder | `POST /builder/run` | Run a list of blocks on some text |
+| | `POST /builder/generate` | Turn a plain-language goal into blocks |
+| | `GET/POST /my-workflows`, `PUT/DELETE /my-workflows/{id}`, `POST /my-workflows/{id}/duplicate` | Save and manage your own workflows (auth required) |
+
+---
 
 ## Deploying
 
-Stack: **Vercel** for both the frontend and the backend (as a Python
-serverless function), **Neon** for Postgres. No credit card needed for any
-of it.
+The project runs on free tiers: **Vercel** hosts both the frontend and the backend (as two separate projects from the same repo), and **Neon** hosts the Postgres database.
 
-(We tried Render, Hugging Face Spaces, and Railway first — each turned out
-to gate free backend hosting behind a paid plan by the time we got there.
-`backend/Dockerfile`, `backend/README-space.md`, and `backend/railway.json`
-are leftovers from those attempts — harmless to keep, unused by the actual
-Vercel deploy, safe to delete if you want to tidy up.)
-
-1. Create a Neon database at https://neon.tech, copy its connection string.
-2. Deploy `web/` to Vercel as one project:
-   - Root Directory: `web`
-   - Environment variable: `NEXT_PUBLIC_API_URL` = your backend's Vercel URL
-     (you'll get this in step 3 — come back and set it after)
-3. Deploy `backend/` to Vercel as a **second, separate** project (same
-   GitHub repo, different Root Directory):
+1. **Database.** Create a project at https://neon.tech and copy its connection string.
+2. **Backend project on Vercel.** Import the repo and set:
    - Root Directory: `backend`
-   - Framework Preset: Other
-   - In Settings → Build & Development Settings, override the **Install
-     Command** to: `pip install -r requirements-prod.txt` (this is what
-     pulls in `psycopg2-binary`, the Postgres driver — it's split out of
-     the base `requirements.txt` only to keep local Windows installs
-     simple, not because Vercel's Linux build servers have any issue with it)
-   - Environment variables: `DATABASE_URL` (from Neon), `SECRET_KEY` (a
-     long random string), `CORS_ORIGINS` (your web project's Vercel URL
-     from step 2), optionally `ANTHROPIC_API_KEY`
-   - Deploy. You'll get a URL like `https://aiflow-backend.vercel.app`
-4. Go back to the `web` project's settings and set `NEXT_PUBLIC_API_URL`
-   to that backend URL, then redeploy it.
-5. Seed the live database once: temporarily set `DATABASE_URL` in your
-   local `backend/.env` to the same Neon connection string, run
-   `python seed_data.py` from your machine, then clear it back out if you
-   want to keep developing against local SQLite.
+   - Install Command (override): `pip install -r requirements-prod.txt`
+   - Environment variables: `DATABASE_URL` (from Neon), `SECRET_KEY`, `CORS_ORIGINS` (the frontend URL, with no trailing slash), and optionally `ANTHROPIC_API_KEY`
+3. **Frontend project on Vercel.** Import the same repo and set:
+   - Root Directory: `web`
+   - Environment variable: `NEXT_PUBLIC_API_URL` = the backend URL, with no trailing slash
+4. **Seed the database once.** Put the Neon connection string in a local `backend/.env`, run `python seed_data.py`, then clear it again.
+5. Push to `main`. Vercel redeploys automatically on every push.
 
-## Notes
+Note that `NEXT_PUBLIC_` values are baked in at build time, so redeploy the frontend after changing `NEXT_PUBLIC_API_URL`.
 
-- Never commit `.env` or `.env.local` — only the `.example` versions are
-  tracked in git.
-- `SECRET_KEY` in `.env` should be set to a real random string before any
-  real deployment — there's a dev-only fallback so it still runs without one.
-- `CORS_ORIGINS` in `.env` defaults to `http://localhost:3000` for local
-  dev — set it to your deployed frontend's URL in production.
+---
+
+## Known limitations
+
+- AI features use the rule-based demo engine until an `ANTHROPIC_API_KEY` is set. Demo output is useful for trying the flow, but it does not understand meaning the way a real model does.
+- Ready-made workflows take pasted text. Audio, video and PDF input for them is not built.
+- OCR works best on clear, printed text and does not preserve table layout.
+- The audio tools output WAV files.
+- There is no rate limiting yet, so a public deployment should add it before heavy use.
+
+---
+
+## Author
+
+Built by **Tushar Verma**, B.Tech CSE, Amity University, Noida.
