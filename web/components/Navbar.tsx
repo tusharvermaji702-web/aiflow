@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/utilities", label: "Utilities" },
   { href: "/categories", label: "Categories" },
   { href: "/workflows", label: "Workflows" },
+  { href: "/builder", label: "Builder" },
   { href: "/pricing", label: "Pricing" },
   { href: "/about", label: "About" },
 ];

@@ -1,4 +1,5 @@
 import os
+import json
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -8,7 +9,7 @@ from typing import Optional
 from pydantic import BaseModel
 
 from database import get_db, engine, Base
-from models import Tool, User, SavedItem
+from models import Tool, User, SavedItem, Workflow
 from auth import hash_password, verify_password, create_token, decode_token
 from ai_toolkit import (
     improve_grammar,
@@ -32,6 +33,8 @@ from ai_toolkit import (
     route_goal,
     ToolkitUpstreamError,
 )
+
+import builder
 
 Base.metadata.create_all(bind=engine)
 
@@ -610,3 +613,162 @@ def router_plan(payload: RouterRequest, db: Session = Depends(get_db)):
         suggested_workflow_slug=plan.get("suggested_workflow_slug"),
         toolkit_steps=plan.get("toolkit_steps", []),
     )
+
+
+
+# ---------- visual workflow builder ----------
+
+class BlockIn(BaseModel):
+    type: str
+    action: str = ""
+    params: dict = {}
+
+
+class BuilderRunRequest(BaseModel):
+    blocks: list[BlockIn]
+    text: str
+
+
+class BuilderGenerateRequest(BaseModel):
+    goal: str
+
+
+class MyWorkflowIn(BaseModel):
+    name: str
+    blocks: list[BlockIn]
+
+
+class MyWorkflowOut(BaseModel):
+    id: int
+    name: str
+    blocks: list[BlockIn]
+    updated_at: Optional[str] = None
+
+
+def _blocks_to_dicts(blocks: list[BlockIn]) -> list[dict]:
+    return [b.model_dump() for b in blocks]
+
+
+def _workflow_out(w: Workflow) -> MyWorkflowOut:
+    return MyWorkflowOut(
+        id=w.id,
+        name=w.name,
+        blocks=[BlockIn(**b) for b in json.loads(w.blocks_json)],
+        updated_at=w.updated_at.isoformat() if w.updated_at else None,
+    )
+
+
+def _clean_name(name: str) -> str:
+    name = (name or "").strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Give your workflow a name.")
+    if len(name) > 80:
+        raise HTTPException(status_code=400, detail="Workflow names can be at most 80 characters.")
+    return name
+
+
+@app.post("/builder/run")
+def builder_run(payload: BuilderRunRequest):
+    try:
+        return builder.run_blocks(_blocks_to_dicts(payload.blocks), payload.text)
+    except builder.BuilderError as e:
+        raise HTTPException(status_code=400, detail=e.message)
+    except ToolkitUpstreamError as e:
+        raise HTTPException(status_code=e.status_code, detail=str(e))
+
+
+@app.post("/builder/generate")
+def builder_generate(payload: BuilderGenerateRequest):
+    if not payload.goal or not payload.goal.strip():
+        raise HTTPException(status_code=400, detail="Describe what the workflow should do.")
+    return builder.generate_blocks(payload.goal)
+
+
+@app.get("/my-workflows", response_model=list[MyWorkflowOut])
+def list_my_workflows(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    rows = (
+        db.query(Workflow)
+        .filter(Workflow.user_id == current_user.id)
+        .order_by(Workflow.updated_at.desc())
+        .all()
+    )
+    return [_workflow_out(w) for w in rows]
+
+
+@app.post("/my-workflows", response_model=MyWorkflowOut, status_code=201)
+def create_my_workflow(
+    payload: MyWorkflowIn,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    name = _clean_name(payload.name)
+    blocks = _blocks_to_dicts(payload.blocks)
+    try:
+        builder.validate_blocks(blocks)
+    except builder.BuilderError as e:
+        raise HTTPException(status_code=400, detail=e.message)
+    if db.query(Workflow).filter(Workflow.user_id == current_user.id).count() >= 50:
+        raise HTTPException(status_code=400, detail="You can save up to 50 workflows.")
+    w = Workflow(user_id=current_user.id, name=name, blocks_json=json.dumps(blocks))
+    db.add(w)
+    db.commit()
+    db.refresh(w)
+    return _workflow_out(w)
+
+
+def _owned_workflow(db: Session, user: User, workflow_id: int) -> Workflow:
+    w = db.query(Workflow).filter(Workflow.id == workflow_id, Workflow.user_id == user.id).first()
+    if w is None:
+        raise HTTPException(status_code=404, detail="Workflow not found")
+    return w
+
+
+@app.put("/my-workflows/{workflow_id}", response_model=MyWorkflowOut)
+def update_my_workflow(
+    workflow_id: int,
+    payload: MyWorkflowIn,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    w = _owned_workflow(db, current_user, workflow_id)
+    blocks = _blocks_to_dicts(payload.blocks)
+    try:
+        builder.validate_blocks(blocks)
+    except builder.BuilderError as e:
+        raise HTTPException(status_code=400, detail=e.message)
+    w.name = _clean_name(payload.name)
+    w.blocks_json = json.dumps(blocks)
+    db.commit()
+    db.refresh(w)
+    return _workflow_out(w)
+
+
+@app.post("/my-workflows/{workflow_id}/duplicate", response_model=MyWorkflowOut, status_code=201)
+def duplicate_my_workflow(
+    workflow_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    src = _owned_workflow(db, current_user, workflow_id)
+    if db.query(Workflow).filter(Workflow.user_id == current_user.id).count() >= 50:
+        raise HTTPException(status_code=400, detail="You can save up to 50 workflows.")
+    copy = Workflow(user_id=current_user.id, name=f"{src.name} (copy)"[:80], blocks_json=src.blocks_json)
+    db.add(copy)
+    db.commit()
+    db.refresh(copy)
+    return _workflow_out(copy)
+
+
+@app.delete("/my-workflows/{workflow_id}")
+def delete_my_workflow(
+    workflow_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    w = _owned_workflow(db, current_user, workflow_id)
+    db.delete(w)
+    db.commit()
+    return {"deleted": True}
