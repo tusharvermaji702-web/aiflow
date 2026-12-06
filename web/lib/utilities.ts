@@ -14,6 +14,7 @@ export const UTILITIES: Utility[] = [
   { slug: "image-cropper", title: "Image Cropper", description: "Crop an image to a chosen area.", group: "Images" },
   { slug: "image-converter", title: "Image Converter", description: "Convert between PNG, JPG and WebP.", group: "Images" },
   { slug: "compress-image", title: "Compress Image", description: "Shrink image file size with adjustable quality.", group: "Images" },
+  { slug: "image-to-text", title: "Image to Text (OCR)", description: "Extract text from photos, screenshots and scans.", group: "Images" },
   { slug: "metadata-viewer", title: "Metadata Viewer", description: "See the details stored with a file.", group: "Images" },
   { slug: "metadata-remover", title: "Metadata Remover", description: "Strip hidden metadata from an image.", group: "Images" },
   { slug: "images-to-pdf", title: "Images to PDF", description: "Combine images into one PDF.", group: "PDF & files" },
