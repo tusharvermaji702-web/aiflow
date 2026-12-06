@@ -21,11 +21,6 @@ ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 MODEL = "claude-sonnet-5"
 
-DEMO_NOTE = (
-    "\n\n---\n*This is mock demo output — no AI key is configured. "
-    "Set ANTHROPIC_API_KEY in backend/.env for real AI results.*"
-)
-
 
 class ToolkitUpstreamError(Exception):
     """Raised when the Anthropic API itself returns an error."""
@@ -70,183 +65,29 @@ def call_claude(system: str, user_message: str, max_tokens: int = 1024) -> str:
     return "".join(parts).strip()
 
 
-# ---------- mock fallbacks (used when no API key is configured) ----------
+# ---------- rule-based demo fallbacks (used when no API key is configured) ----------
 
-def _mock_grammar(text: str) -> str:
-    cleaned = text.strip()
-    if cleaned and not cleaned[0].isupper():
-        cleaned = cleaned[0].upper() + cleaned[1:]
-    if cleaned and cleaned[-1] not in ".!?":
-        cleaned += "."
-    return cleaned + DEMO_NOTE
+from demo_engine import DEMO_NOTE as DEMO_NOTE  # noqa: E402
+import demo_engine as _demo  # noqa: E402
 
-
-def _mock_summarize(text: str) -> str:
-    word_count = len(text.split())
-    preview = text.strip()[:120] + ("…" if len(text.strip()) > 120 else "")
-    return (
-        f"**Summary (demo):** {preview}\n\n"
-        f"- Input was {word_count} words\n"
-        f"- Key points would be extracted here by the real AI\n"
-        f"- A structured takeaway would appear here"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_explain_code(code: str) -> str:
-    line_count = len(code.strip().splitlines())
-    return (
-        f"**What this code does (demo):** A {line_count}-line snippet.\n\n"
-        f"- A plain-language walkthrough would appear here\n"
-        f"- Key functions/logic would be called out here"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_key_concepts(text: str) -> str:
-    return (
-        "**Key concepts (demo):**\n\n"
-        "- Concept one would appear here\n"
-        "- Concept two would appear here\n"
-        "- Concept three would appear here"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_flashcards(text: str) -> str:
-    return (
-        "**Flashcards (demo):**\n\n"
-        "1. Q: Sample question one? — A: Sample answer one\n"
-        "2. Q: Sample question two? — A: Sample answer two\n"
-        "3. Q: Sample question three? — A: Sample answer three"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_quiz(text: str) -> str:
-    return (
-        "**Quiz (demo):**\n\n"
-        "1. Sample multiple-choice question one?\n"
-        "   a) Option A  b) Option B  c) Option C  d) Option D\n"
-        "2. Sample multiple-choice question two?\n"
-        "   a) Option A  b) Option B  c) Option C  d) Option D"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_presentation(text: str) -> str:
-    return (
-        "**Presentation outline (demo):**\n\n"
-        "1. Title slide — paper title would appear here\n"
-        "2. Background & motivation\n"
-        "3. Method / approach\n"
-        "4. Key findings\n"
-        "5. Conclusion & open questions"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_resume_match(text: str) -> str:
-    return (
-        "**Match analysis (demo):**\n\n"
-        "- Overall fit would be assessed here\n"
-        "- Strongest matching qualifications would appear here\n"
-        "- Weaker areas relative to the role would appear here"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_missing_skills(text: str) -> str:
-    return (
-        "**Missing skills (demo):**\n\n"
-        "- Skill gap one would appear here\n"
-        "- Skill gap two would appear here"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_resume_improvements(text: str) -> str:
-    return (
-        "**Suggested resume improvements (demo):**\n\n"
-        "- Bullet rewrite suggestion one would appear here\n"
-        "- Bullet rewrite suggestion two would appear here"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_cover_letter(text: str) -> str:
-    return (
-        "**Cover letter draft (demo):**\n\n"
-        "Dear Hiring Manager,\n\n"
-        "[A tailored opening paragraph would appear here, connecting your "
-        "background to the role.]\n\n"
-        "Sincerely,\n[Your name]"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_interview_questions(text: str) -> str:
-    return (
-        "**Likely interview questions (demo):**\n\n"
-        "1. Sample behavioral question would appear here\n"
-        "2. Sample technical question would appear here\n"
-        "3. Sample role-specific question would appear here"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_decisions(text: str) -> str:
-    return (
-        "**Decisions made (demo):**\n\n"
-        "- Decision one would appear here\n"
-        "- Decision two would appear here"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_action_items(text: str) -> str:
-    return (
-        "**Action items (demo):**\n\n"
-        "- [ ] Action item one — owner, due date\n"
-        "- [ ] Action item two — owner, due date"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_highlights(text: str) -> str:
-    return (
-        "**Highlight moments (demo):**\n\n"
-        "- Highlight one (timestamp) would appear here\n"
-        "- Highlight two (timestamp) would appear here"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_captions(text: str) -> str:
-    return (
-        "**Captions (demo):**\n\n"
-        "A short, punchy caption would appear here, matched to the highlight clip."
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_titles(text: str) -> str:
-    return (
-        "**Title options (demo):**\n\n"
-        "1. Sample title option one\n"
-        "2. Sample title option two\n"
-        "3. Sample title option three"
-        f"{DEMO_NOTE}"
-    )
-
-
-def _mock_social_posts(text: str) -> str:
-    return (
-        "**Social posts (demo):**\n\n"
-        "**Twitter/X:** A short post version would appear here\n\n"
-        "**LinkedIn:** A longer, more professional version would appear here"
-        f"{DEMO_NOTE}"
-    )
+_mock_grammar = _demo.mock_grammar
+_mock_summarize = _demo.mock_summarize
+_mock_explain_code = _demo.mock_explain_code
+_mock_key_concepts = _demo.mock_key_concepts
+_mock_flashcards = _demo.mock_flashcards
+_mock_quiz = _demo.mock_quiz
+_mock_presentation = _demo.mock_presentation
+_mock_resume_match = _demo.mock_resume_match
+_mock_missing_skills = _demo.mock_missing_skills
+_mock_resume_improvements = _demo.mock_resume_improvements
+_mock_cover_letter = _demo.mock_cover_letter
+_mock_interview_questions = _demo.mock_interview_questions
+_mock_decisions = _demo.mock_decisions
+_mock_action_items = _demo.mock_action_items
+_mock_highlights = _demo.mock_highlights
+_mock_captions = _demo.mock_captions
+_mock_titles = _demo.mock_titles
+_mock_social_posts = _demo.mock_social_posts
 
 
 # ---------- public functions ----------
